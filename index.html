@@ -1500,19 +1500,6 @@ function toggleGallerySeeMore() {
     }
   });
 
-  // Booking form feedback
-  document.getElementById('booking-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('submit-btn');
-    btn.textContent = '✓ Request Sent!';
-    btn.style.background = '#5C3340';
-    btn.disabled = true;
-    setTimeout(() => {
-      btn.textContent = 'Send Booking Request';
-      btn.style.background = '';
-      btn.disabled = false;
-    }, 3500);
-  });
 </script>
 
 <!-- Birthday celebration: June 19 only -->
