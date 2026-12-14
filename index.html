@@ -1133,7 +1133,7 @@
       </div>
       <div class="about-image fade-up">
         <div class="about-frame">
-          <img src="images/about.jpg" alt="Vivian" onerror="this.style.display='none'">
+          <img src="images/about.jpg" alt="Vivian" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <span class="about-ph">Add your photo here</span>
         </div>
         <div class="about-accent"></div>
@@ -1196,33 +1196,33 @@
   </div>
   <div class="gallery-grid">
     <div class="gallery-item">
-      <video src="images/1.mp4" autoplay muted loop playsinline></video>
+      <video data-src="images/1.mp4" autoplay muted loop playsinline preload="none"></video>
       <div class="gallery-overlay"><span class="gallery-label">Keratin Lash Lift + Tint</span></div>
     </div>
     <div class="gallery-item">
-      <img src="images/2.jpg" alt="Lash Lift + Tint">
+      <img src="images/2.jpg" alt="Lash Lift + Tint" loading="lazy" decoding="async">
       <div class="gallery-overlay"><span class="gallery-label">Lash Lift + Tint & Brow Lamination</span></div>
     </div>
     <div class="gallery-item">
-      <video src="images/3.mp4" autoplay muted loop playsinline></video>
+      <video data-src="images/3.mp4" autoplay muted loop playsinline preload="none"></video>
       <div class="gallery-overlay"><span class="gallery-label">Lash Lift + Tint & Brow Lamination</span></div>
     </div>
     <div class="gallery-item">
-      <img src="images/4.jpg" alt="Keratin Lash Lift + Tint">
+      <img src="images/4.jpg" alt="Keratin Lash Lift + Tint" loading="lazy" decoding="async">
       <div class="gallery-overlay"><span class="gallery-label">Keratin Lash Lift + Tint</span></div>
     </div>
   </div>
   <div class="gallery-hidden" id="gallery-hidden">
     <div class="gallery-item">
-      <img src="images/5.jpg" alt="">
+      <img src="images/5.jpg" alt="Brow lamination and tint, before and after" loading="lazy" decoding="async">
       <div class="gallery-overlay"><span class="gallery-label"></span></div>
     </div>
     <div class="gallery-item">
-      <video src="images/6.mp4" autoplay muted loop playsinline></video>
+      <video data-src="images/6.mp4" autoplay muted loop playsinline preload="none"></video>
       <div class="gallery-overlay"><span class="gallery-label"></span></div>
     </div>
     <div class="gallery-item">
-      <img src="images/7.jpg" alt="">
+      <img src="images/7.jpg" alt="Lash lift and brow lamination, before and after" loading="lazy" decoding="async">
       <div class="gallery-overlay"><span class="gallery-label"></span></div>
     </div>
   </div>
@@ -1351,6 +1351,34 @@
     document.body.style.overflow = 'hidden';
   }
 
+// Gallery media is the bulk of the page weight, so hold the videos back until
+// they are actually needed: the grid pair when the gallery nears the viewport,
+// and the See More clip only once that section is opened. Anyone who never
+// scrolls that far, or never expands it, does not pay for them.
+function loadGalleryVideo(v) {
+    if (!v || !v.dataset.src || v.dataset.loaded) return;
+    v.src = v.dataset.src;
+    v.dataset.loaded = '1';
+    v.load();
+    const played = v.play();
+    if (played) played.catch(() => {});   // muted autoplay, but never let a rejection throw
+  }
+
+  function loadHiddenGalleryVideos() {
+    document.querySelectorAll('#gallery-hidden video[data-src]').forEach(loadGalleryVideo);
+  }
+
+  (function deferGalleryVideos() {
+    const grid = document.querySelector('.gallery-grid');
+    if (!grid) return;
+    const load = () => grid.querySelectorAll('video[data-src]').forEach(loadGalleryVideo);
+    if (!('IntersectionObserver' in window)) { load(); return; }
+    const io = new IntersectionObserver((entries, obs) => {
+      if (entries.some(e => e.isIntersecting)) { load(); obs.disconnect(); }
+    }, { rootMargin: '400px' });   // start early so it is ready by the time it is on screen
+    io.observe(grid);
+  })();
+
 function toggleGallerySeeMore() {
     const hidden = document.getElementById('gallery-hidden');
     const btn = document.getElementById('gallery-see-more-btn');
@@ -1396,6 +1424,7 @@ function toggleGallerySeeMore() {
       });
     } else {
       hidden.classList.add('open');
+      loadHiddenGalleryVideos();
       // The images open above the button, so only their top edge lands in view.
       // Nudge down to bring more of the first row in, kept small on purpose so
       // it reads as a drift rather than a jump. Safe to animate: the document is
